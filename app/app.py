@@ -26,6 +26,48 @@ from general_downloader import (
 )
 
 # ══════════════════════════════════════════════════════════════════════════════
+#  SETTINGS / THEMES
+# ══════════════════════════════════════════════════════════════════════════════
+_SETTINGS_FILE = Path(__file__).parent / "settings.json"
+
+THEMES = {
+    "Dark":     {"bg": "#0d0d0f", "bg2": "#141417", "bg3": "#1c1c21",
+                 "panel": "#1a1a1f", "border": "#2a2a32",
+                 "accent": "#00c8ff", "accent2": "#0099cc", "accent_dim": "#003d4d"},
+    "Midnight": {"bg": "#090920", "bg2": "#10103a", "bg3": "#181850",
+                 "panel": "#14143e", "border": "#2e2e70",
+                 "accent": "#a78bfa", "accent2": "#7c3aed", "accent_dim": "#2d1b69"},
+    "Forest":   {"bg": "#071209", "bg2": "#0e2010", "bg3": "#162e18",
+                 "panel": "#122814", "border": "#2a5030",
+                 "accent": "#00e676", "accent2": "#00b354", "accent_dim": "#003d1e"},
+    "Amber":    {"bg": "#180e00", "bg2": "#271800", "bg3": "#361f00",
+                 "panel": "#2e1a00", "border": "#5a3800",
+                 "accent": "#ffab40", "accent2": "#e07b00", "accent_dim": "#4d2e00"},
+    "Rose":     {"bg": "#1a0612", "bg2": "#2e0c20", "bg3": "#3e102c",
+                 "panel": "#340e26", "border": "#6a1848",
+                 "accent": "#ff5192", "accent2": "#cc2060", "accent_dim": "#4d0030"},
+}
+
+
+def load_settings() -> dict:
+    try:
+        with open(_SETTINGS_FILE) as f:
+            d = json.load(f)
+            return {"theme": d.get("theme", "Dark"),
+                    "opacity": float(d.get("opacity", 0.88))}
+    except Exception:
+        return {"theme": "Dark", "opacity": 0.88}
+
+
+def save_settings(theme: str, opacity: float) -> None:
+    try:
+        with open(_SETTINGS_FILE, "w") as f:
+            json.dump({"theme": theme, "opacity": round(opacity, 2)}, f)
+    except Exception:
+        pass
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 #  SINGLE INSTANCE LOCK
 # ══════════════════════════════════════════════════════════════════════════════
 LOCK_PORT = 59871
@@ -111,6 +153,7 @@ def _detect_download_type(url: str) -> str:
 
     # Unknown — try yt-dlp first (it handles many sites)
     return "video"
+
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -647,6 +690,98 @@ class DownloadRow(tk.Frame):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+#  SETTINGS DIALOG
+# ══════════════════════════════════════════════════════════════════════════════
+class SettingsDialog(tk.Toplevel):
+    def __init__(self, parent: "App"):
+        super().__init__(parent)
+        self.app = parent
+        self.title("Settings")
+        self.configure(bg=COLORS["bg"])
+        self.geometry("400x260")
+        self.resizable(False, False)
+        self.grab_set()
+        self.wm_attributes("-alpha", parent._current_opacity)
+        self._opacity_var = tk.DoubleVar(value=parent._current_opacity)
+        self._build()
+
+    def _build(self):
+        hdr = tk.Frame(self, bg=COLORS["bg2"], height=44)
+        hdr.pack(fill="x")
+        hdr.pack_propagate(False)
+        tk.Label(hdr, text="Settings", bg=COLORS["bg2"],
+                 fg=COLORS["accent"], font=FONT_BOLD).pack(side="left", padx=16)
+
+        tk.Frame(self, bg=COLORS["border"], height=1).pack(fill="x")
+
+        # ── Theme buttons ──────────────────────────────────────────────────
+        sec1 = tk.Frame(self, bg=COLORS["bg"], pady=14)
+        sec1.pack(fill="x", padx=16)
+        tk.Label(sec1, text="THEME", fg=COLORS["text3"], bg=COLORS["bg"],
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(0, 8))
+
+        btn_row = tk.Frame(sec1, bg=COLORS["bg"])
+        btn_row.pack(fill="x")
+        self._theme_btns = {}
+        for name in THEMES:
+            active = (name == self.app._current_theme)
+            b = tk.Button(
+                btn_row, text=name,
+                bg=COLORS["accent"] if active else COLORS["bg3"],
+                fg=COLORS["bg"]     if active else COLORS["text"],
+                activebackground=COLORS["accent2"], activeforeground=COLORS["bg"],
+                relief="flat", cursor="hand2", font=FONT_SMALL,
+                padx=10, pady=5,
+                command=lambda n=name: self._pick_theme(n),
+            )
+            b.pack(side="left", padx=(0, 6))
+            self._theme_btns[name] = b
+
+        tk.Frame(self, bg=COLORS["border"], height=1).pack(fill="x")
+
+        # ── Opacity slider ─────────────────────────────────────────────────
+        sec2 = tk.Frame(self, bg=COLORS["bg"], pady=14)
+        sec2.pack(fill="x", padx=16)
+        top = tk.Frame(sec2, bg=COLORS["bg"])
+        top.pack(fill="x")
+        tk.Label(top, text="OPACITY", fg=COLORS["text3"], bg=COLORS["bg"],
+                 font=("Segoe UI", 8, "bold")).pack(side="left")
+        self._pct_lbl = tk.Label(top, fg=COLORS["accent"], bg=COLORS["bg"],
+                                 font=FONT_SMALL,
+                                 text=f"{int(self._opacity_var.get() * 100)}%")
+        self._pct_lbl.pack(side="right")
+
+        style = ttk.Style()
+        style.configure("Settings.Horizontal.TScale",
+                         background=COLORS["bg"], troughcolor=COLORS["bg3"],
+                         sliderlength=14, sliderrelief="flat")
+        ttk.Scale(sec2, from_=0.4, to=1.0, orient="horizontal",
+                  variable=self._opacity_var, style="Settings.Horizontal.TScale",
+                  command=self._on_opacity).pack(fill="x", pady=(6, 0))
+
+        tk.Frame(self, bg=COLORS["border"], height=1).pack(fill="x")
+        foot = tk.Frame(self, bg=COLORS["bg2"], pady=8)
+        foot.pack(fill="x", padx=12)
+        _btn(foot, "Close", self.destroy, small=True).pack(side="right")
+
+    def _pick_theme(self, name: str) -> None:
+        for n, b in self._theme_btns.items():
+            active = (n == name)
+            b.configure(
+                bg=COLORS["accent"] if active else COLORS["bg3"],
+                fg=COLORS["bg"]     if active else COLORS["text"],
+            )
+        self.app._apply_theme(name, self._opacity_var.get())
+        self.configure(bg=COLORS["bg"])
+
+    def _on_opacity(self, val) -> None:
+        v = float(val)
+        self._pct_lbl.config(text=f"{int(v * 100)}%")
+        self.wm_attributes("-alpha", v)
+        self.app._apply_theme(self.app._current_theme, v)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 #  MAIN WINDOW
 # ══════════════════════════════════════════════════════════════════════════════
 class App(tk.Tk):
@@ -655,10 +790,19 @@ class App(tk.Tk):
         self.title("VDM — Internet Download Manager")
         self.geometry("780x640")
         self.minsize(640, 480)
-        self.configure(bg=COLORS["bg"])
         self._lock_server = lock_server
 
+        # Apply saved theme before building any widgets
+        _cfg = load_settings()
+        self._current_theme   = _cfg["theme"]
+        self._current_opacity = _cfg["opacity"]
+        for k, v in THEMES.get(self._current_theme, THEMES["Dark"]).items():
+            COLORS[k] = v
+
+        self.configure(bg=COLORS["bg"])
+
         self._rows           = {}
+        self._tw             = []   # (widget, color_key) for live retheming
         self._queue          = queue.Queue()
         self._save_dir       = tk.StringVar(value=str(Path.home() / "Downloads"))
         self._subtitle       = tk.StringVar(value="none")
@@ -668,6 +812,8 @@ class App(tk.Tk):
         self._build_ui()
         self._poll()
         self._listen_for_ipc()
+
+        self.wm_attributes("-alpha", self._current_opacity)
 
         if not YT_DLP_AVAILABLE:
             messagebox.showerror("Missing dependency",
@@ -739,24 +885,32 @@ class App(tk.Tk):
         hdr = tk.Frame(self, bg=COLORS["bg2"], height=56)
         hdr.pack(fill="x")
         hdr.pack_propagate(False)
-        tk.Label(hdr, text="▼  VDM", bg=COLORS["bg2"], fg=COLORS["accent"],
-                 font=FONT_BIG).pack(side="left", padx=20)
-        tk.Label(hdr, text="Internet Download Manager", bg=COLORS["bg2"],
-                 fg=COLORS["text3"], font=FONT_SMALL).pack(side="left")
+        _lbl_vdm = tk.Label(hdr, text="▼  VDM", bg=COLORS["bg2"], fg=COLORS["accent"],
+                 font=FONT_BIG)
+        _lbl_vdm.pack(side="left", padx=20)
+        _lbl_sub = tk.Label(hdr, text="Internet Download Manager", bg=COLORS["bg2"],
+                 fg=COLORS["text3"], font=FONT_SMALL)
+        _lbl_sub.pack(side="left")
         self._stats_lbl = tk.Label(hdr, text="", bg=COLORS["bg2"],
                                    fg=COLORS["text2"], font=FONT_SMALL)
         self._stats_lbl.pack(side="right", padx=20)
+        self._tw += [(hdr, "bg2"), (_lbl_vdm, "bg2"), (_lbl_sub, "bg2"),
+                     (self._stats_lbl, "bg2")]
 
         tk.Frame(self, bg=COLORS["border"], height=1).pack(fill="x")
 
         inner = tk.Frame(self, bg=COLORS["bg2"])
         inner.pack(fill="x", padx=16, pady=12)
+        self._tw.append((inner, "bg2"))
 
         # Row 1: URL
         r1 = tk.Frame(inner, bg=COLORS["bg2"])
         r1.pack(fill="x", pady=(0, 8))
-        tk.Label(r1, text="URL", fg=COLORS["text2"], bg=COLORS["bg2"],
-                 font=FONT_SMALL, width=7, anchor="w").pack(side="left")
+        self._tw.append((r1, "bg2"))
+        _lbl_url = tk.Label(r1, text="URL", fg=COLORS["text2"], bg=COLORS["bg2"],
+                 font=FONT_SMALL, width=7, anchor="w")
+        _lbl_url.pack(side="left")
+        self._tw.append((_lbl_url, "bg2"))
         self._url_var = tk.StringVar()
         url_e = _entry(r1, textvariable=self._url_var)
         url_e.pack(side="left", fill="x", expand=True, padx=(0, 8))
@@ -766,8 +920,11 @@ class App(tk.Tk):
         # Row 2: options
         r2 = tk.Frame(inner, bg=COLORS["bg2"])
         r2.pack(fill="x", pady=(0, 8))
-        tk.Label(r2, text="Save to", fg=COLORS["text2"], bg=COLORS["bg2"],
-                 font=FONT_SMALL, width=7, anchor="w").pack(side="left")
+        self._tw.append((r2, "bg2"))
+        _lbl_save = tk.Label(r2, text="Save to", fg=COLORS["text2"], bg=COLORS["bg2"],
+                 font=FONT_SMALL, width=7, anchor="w")
+        _lbl_save.pack(side="left")
+        self._tw.append((_lbl_save, "bg2"))
         _entry(r2, textvariable=self._save_dir).pack(
             side="left", fill="x", expand=True, padx=(0, 8))
         _btn(r2, "Browse", self._browse_dir, small=True).pack(side="left", padx=(0, 12))
@@ -780,14 +937,18 @@ class App(tk.Tk):
             selectforeground=COLORS["text"], bordercolor=COLORS["border"],
             darkcolor=COLORS["bg3"], lightcolor=COLORS["bg3"], arrowcolor=COLORS["text2"])
 
-        tk.Label(r2, text="Subtitles", fg=COLORS["text2"], bg=COLORS["bg2"],
-                 font=FONT_SMALL).pack(side="left", padx=(0, 6))
+        _lbl_sub2 = tk.Label(r2, text="Subtitles", fg=COLORS["text2"], bg=COLORS["bg2"],
+                 font=FONT_SMALL)
+        _lbl_sub2.pack(side="left", padx=(0, 6))
+        self._tw.append((_lbl_sub2, "bg2"))
         ttk.Combobox(r2, textvariable=self._subtitle, width=9,
                      values=["none", "Indonesian", "English", "All"],
                      state="readonly", font=FONT_SMALL).pack(side="left", padx=(0, 12))
 
-        tk.Label(r2, text="Cookies", fg=COLORS["text2"], bg=COLORS["bg2"],
-                 font=FONT_SMALL).pack(side="left", padx=(0, 6))
+        _lbl_ck = tk.Label(r2, text="Cookies", fg=COLORS["text2"], bg=COLORS["bg2"],
+                 font=FONT_SMALL)
+        _lbl_ck.pack(side="left", padx=(0, 6))
+        self._tw.append((_lbl_ck, "bg2"))
         ttk.Combobox(r2, textvariable=self._cookie_browser, width=9,
                      values=["none", "chrome", "firefox", "edge", "brave", "opera"],
                      state="readonly", font=FONT_SMALL).pack(side="left", padx=(0, 12))
@@ -798,20 +959,28 @@ class App(tk.Tk):
 
         toolbar = tk.Frame(self, bg=COLORS["bg"], pady=6)
         toolbar.pack(fill="x", padx=16)
-        tk.Label(toolbar, text="Downloads", fg=COLORS["text"], bg=COLORS["bg"],
-                 font=FONT_BOLD).pack(side="left")
+        _lbl_dl = tk.Label(toolbar, text="Downloads", fg=COLORS["text"], bg=COLORS["bg"],
+                 font=FONT_BOLD)
+        _lbl_dl.pack(side="left")
+        self._tw += [(toolbar, "bg"), (_lbl_dl, "bg")]
         _btn(toolbar, "Clear Finished", self._clear_finished, small=True).pack(side="right")
         _btn(toolbar, "Open Folder", self._open_folder, small=True).pack(
+            side="right", padx=(0, 6))
+        _btn(toolbar, "⚙ Settings", lambda: SettingsDialog(self), small=True).pack(
             side="right", padx=(0, 6))
 
         outer = tk.Frame(self, bg=COLORS["bg"])
         outer.pack(fill="both", expand=True)
+        self._tw.append((outer, "bg"))
         canvas = tk.Canvas(outer, bg=COLORS["bg"], highlightthickness=0)
+        self._scroll_canvas = canvas
+        self._tw.append((canvas, "bg"))
         sb = tk.Scrollbar(outer, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         canvas.pack(side="left", fill="both", expand=True)
         self._list_frame = tk.Frame(canvas, bg=COLORS["bg"])
+        self._tw.append((self._list_frame, "bg"))
         win_id = canvas.create_window((0, 0), window=self._list_frame, anchor="nw")
         self._list_frame.bind("<Configure>",
             lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
@@ -826,6 +995,7 @@ class App(tk.Tk):
                  "and direct files (MP4, ZIP, EXE, PDF, and more)",
             fg=COLORS["text3"], bg=COLORS["bg"], font=FONT_MED, justify="center")
         self._placeholder.pack(expand=True, pady=60)
+        self._tw.append((self._placeholder, "bg"))
 
         tk.Frame(self, bg=COLORS["border"], height=1).pack(fill="x")
         sb2 = tk.Frame(self, bg=COLORS["bg2"], height=24)
@@ -835,6 +1005,7 @@ class App(tk.Tk):
             text="Ready  •  Videos: yt-dlp  •  Files: multi-threaded HTTP",
             bg=COLORS["bg2"], fg=COLORS["text3"], font=FONT_SMALL)
         self._status_bar_lbl.pack(side="left", padx=12)
+        self._tw += [(sb2, "bg2"), (self._status_bar_lbl, "bg2")]
 
     # ── Download initiation ───────────────────────────────────────────────────
 
@@ -899,6 +1070,38 @@ class App(tk.Tk):
         if not self._rows:
             self._placeholder.pack(expand=True, pady=60)
         self._update_stats()
+
+    def _apply_theme(self, theme_name: str, opacity: float) -> None:
+        self._current_theme   = theme_name
+        self._current_opacity = opacity
+        for k, v in THEMES[theme_name].items():
+            COLORS[k] = v
+        self.configure(bg=COLORS["bg"])
+        self.wm_attributes("-alpha", opacity)
+        for w, key in self._tw:
+            try:
+                w.configure(bg=COLORS[key])
+            except Exception:
+                pass
+        # Re-style ttk widgets
+        style = ttk.Style()
+        style.configure("TCombobox",
+            fieldbackground=COLORS["bg3"], background=COLORS["bg3"],
+            foreground=COLORS["text"], selectbackground=COLORS["accent_dim"],
+            selectforeground=COLORS["text"], bordercolor=COLORS["border"],
+            darkcolor=COLORS["bg3"], lightcolor=COLORS["bg3"],
+            arrowcolor=COLORS["text2"])
+        # Rebuild download rows so they pick up new accent/panel colors
+        for tid, row in list(self._rows.items()):
+            task = row.task
+            row.destroy()
+            new_row = DownloadRow(self._list_frame, task, cancel_cb=self.manager.cancel)
+            new_row.pack(fill="x", pady=(0, 6))
+            self._rows[tid] = new_row
+            new_row.update(task)
+        if not self._rows:
+            self._placeholder.pack(expand=True, pady=60)
+        save_settings(theme_name, opacity)
 
     def _update_stats(self):
         tasks  = list(self.manager.tasks.values())

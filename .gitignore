@@ -14,3 +14,6 @@ Thumbs.db
 # IDE
 .idea/
 .vscode/
+
+# User settings (personal preferences, not shared)
+app/settings.json
