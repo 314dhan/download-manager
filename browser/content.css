@@ -1,0 +1,87 @@
+/* VDM Extension — Injected styles */
+
+/* ── Floating bottom-right button (replaces top bar) ─────────────────────── */
+.vdm-bar {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #0d0d0f;
+  border: 1px solid #00c8ff;
+  border-radius: 8px;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 13px;
+  box-shadow: 0 4px 20px rgba(0,200,255,0.2);
+  transition: opacity 0.2s;
+  max-width: 260px;
+}
+.vdm-bar:hover { opacity: 1 !important; }
+
+/* Slightly fade when not hovered so it's less distracting */
+.vdm-bar {
+  opacity: 0.85;
+}
+
+.vdm-logo {
+  font-weight: 700;
+  color: #00c8ff;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.vdm-dl-btn {
+  background: #00c8ff;
+  color: #000;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+.vdm-dl-btn:hover { background: #0099cc; }
+
+.vdm-close-btn {
+  background: transparent;
+  color: #555565;
+  border: none;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+  transition: color 0.2s;
+  line-height: 1;
+}
+.vdm-close-btn:hover { color: #ff5252; }
+
+/* ── Video overlay button ─────────────────────────────────────────────────── */
+.vdm-download-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2147483640;
+  background: rgba(0, 200, 255, 0.92);
+  color: #000;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Segoe UI', sans-serif;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  transition: background 0.2s, transform 0.1s;
+  pointer-events: all;
+}
+.vdm-download-btn:hover {
+  background: rgba(0, 255, 200, 0.95);
+  transform: scale(1.05);
+}

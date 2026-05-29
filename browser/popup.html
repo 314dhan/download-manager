@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 320px;
+      background: #0d0d0f;
+      color: #e8e8ef;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 13px;
+    }
+
+    .header {
+      background: #141417;
+      padding: 12px 16px;
+      border-bottom: 1px solid #2a2a32;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo { color: #00c8ff; font-size: 18px; font-weight: 700; }
+    .subtitle { color: #555565; font-size: 11px; }
+
+    .section { padding: 12px 16px; }
+    .section-title {
+      color: #555565;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    /* URL input */
+    .url-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    input[type=text] {
+      flex: 1;
+      background: #1c1c21;
+      border: 1px solid #2a2a32;
+      border-radius: 4px;
+      color: #e8e8ef;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    input[type=text]:focus { border-color: #00c8ff; }
+
+    .btn {
+      background: #00c8ff;
+      color: #000;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #0099cc; }
+    .btn.ghost {
+      background: #1c1c21;
+      color: #9090a0;
+    }
+    .btn.ghost:hover { background: #2a2a32; color: #e8e8ef; }
+
+    /* Detected videos list */
+    #video-list { display: flex; flex-direction: column; gap: 6px; }
+    .video-item {
+      background: #1c1c21;
+      border: 1px solid #2a2a32;
+      border-radius: 4px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .video-item-title {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: #e8e8ef;
+      font-size: 12px;
+    }
+    .video-item-url {
+      font-size: 10px;
+      color: #555565;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+    .video-dl-btn {
+      background: #00c8ff;
+      color: #000;
+      border: none;
+      border-radius: 3px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .video-dl-btn:hover { background: #0099cc; }
+
+    .empty { color: #555565; font-size: 12px; text-align: center; padding: 16px 0; }
+
+    .divider { border: none; border-top: 1px solid #2a2a32; margin: 0; }
+
+    .status {
+      padding: 6px 16px 10px;
+      font-size: 11px;
+      color: #555565;
+      text-align: center;
+    }
+    .status.ok  { color: #00e676; }
+    .status.err { color: #ff5252; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="logo">▼ VDM</span>
+    <div>
+      <div style="font-weight:600; font-size:13px;">Video Download Manager</div>
+      <div class="subtitle">Browser Extension</div>
+    </div>
+  </div>
+
+  <!-- Detected videos on current page -->
+  <div class="section">
+    <div class="section-title">Detected on this page</div>
+    <div id="video-list"><div class="empty">Scanning…</div></div>
+    <button class="btn ghost" id="refresh-btn" style="margin-top:8px; width:100%;">⟳ Re-scan page</button>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Manual URL input -->
+  <div class="section">
+    <div class="section-title">Download any URL</div>
+    <div class="url-row">
+      <input type="text" id="manual-url" placeholder="Paste video URL here…">
+      <button class="btn" id="manual-dl-btn">↓ Go</button>
+    </div>
+  </div>
+
+  <div id="status" class="status">Ready</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
