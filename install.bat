@@ -30,15 +30,27 @@ echo  [OK] Protocol handler registered.
 
 echo.
 echo  ============================================
-echo   Next: Load the browser extension
+echo   Load the browser extension NOW
 echo  ============================================
-echo   1. Open Chrome / Edge
-echo   2. Go to chrome://extensions
-echo   3. Enable Developer mode
+echo   1. Open Chrome or Edge
+echo   2. Go to chrome://extensions (or edge://extensions)
+echo   3. Enable Developer mode (top-right toggle)
 echo   4. Click "Load unpacked"
 echo   5. Select the "browser" folder in this directory
+echo.
+echo   Once loaded, come back here and press any key.
 echo  ============================================
 echo.
-echo  Installation complete! Run app\launch.bat to start VDM.
+pause
+
+echo.
+echo  Setting up native messaging host...
+python "%~dp0app\setup_vdm.py" --setup-native
+
+echo.
+echo  ============================================
+echo   Installation complete!
+echo   Run app\launch.bat to start VDM.
+echo  ============================================
 echo.
 pause

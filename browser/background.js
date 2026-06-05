@@ -85,29 +85,36 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // ── Send to VDM via native messaging ─────────────────────────────────────────
+let _notifSuppressedUntil = 0;
+const _pendingUrls = new Set();
+
 function sendToVDM(url, quality, dlType = "auto") {
+  if (_pendingUrls.has(url)) return;
+  _pendingUrls.add(url);
+  setTimeout(() => _pendingUrls.delete(url), 5000);
+
   try {
     const port = chrome.runtime.connectNative(NATIVE_HOST);
     port.postMessage({ url, quality, type: dlType });
-    port.onMessage.addListener((response) => {
-      console.log("VDM response:", response);
-      port.disconnect();
-    });
+    port.onMessage.addListener(() => port.disconnect());
     port.onDisconnect.addListener(() => {
+      _pendingUrls.delete(url);
       if (chrome.runtime.lastError) {
         console.warn("Native host not connected:", chrome.runtime.lastError.message);
-        // Show notification instead of opening a vdm:// tab.
-        // Opening tabs with custom-protocol URLs causes them to be saved in the
-        // browser session and re-triggered on every browser restart.
-        chrome.notifications.create({
-          type: "basic",
-          iconUrl: "icons/icon48.png",
-          title: "VDM - Native host not running",
-          message: "Please launch VDM first, then try downloading again."
-        });
+        const now = Date.now();
+        if (now > _notifSuppressedUntil) {
+          _notifSuppressedUntil = now + 30_000;
+          chrome.notifications.create({
+            type: "basic",
+            iconUrl: "icons/icon48.png",
+            title: "VDM - Native host not running",
+            message: "Please launch VDM first, then try downloading again."
+          });
+        }
       }
     });
   } catch (e) {
+    _pendingUrls.delete(url);
     console.error("Native messaging error:", e);
   }
 }
